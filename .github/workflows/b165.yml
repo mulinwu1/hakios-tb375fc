@@ -126,3 +126,18 @@ jobs:
           set -ex
           python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident --touch || { grep -n "error:" work/artifacts/m3a/kernel-build.log | tail -25; for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
           ls -l work/artifacts/m3a | head -40
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m3a
+          path: |
+            work/artifacts/m3a/offline-stage0
+            work/artifacts/m3a/payload.bin
+            work/artifacts/m3a/system.apfs
+            work/artifacts/m3a/root.apfs
+            work/artifacts/m3a/boot-args.txt
+            work/artifacts/m3a/hakios-kernel
+            work/artifacts/m3a/identity-stage0.h
+            work/artifacts/m3a/*.log
+          if-no-files-found: warn
