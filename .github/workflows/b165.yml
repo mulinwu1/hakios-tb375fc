@@ -77,6 +77,13 @@ jobs:
           python3 bin/ipados-tb375fc-ipad-profile.py unpack --tree work/variants/ipad-16.5
           python3 bin/ipados-tb375fc-ipad-profile.py retarget --tree work/variants/ipad-16.5
           python3 bin/ipados-tb375fc-ipad-profile.py build-compat --tree work/variants/ipad-16.5 --ldid $PWD/work/toolchains/theos/toolchain/linux/iphone/bin/ldid
+      - name: device
+        run: |
+          set -ex
+          cd work/sources/hakios-xnu-kernel
+          ln -sfn $GITHUB_WORKSPACE/devices/tb375fc devices/tb375fc
+          bash xnu/sync-drivers.sh xnu-src/xnu-8796.121.2 | tail -5
+          ls -l xnu-src/xnu-8796.121.2/bsd/dev/hakios.tb375fc_ufs_ro.c
       - name: m3build
         env:
           HAKIOS_SOFT_PATCH: '1'
