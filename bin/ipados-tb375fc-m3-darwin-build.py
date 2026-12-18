@@ -96,6 +96,9 @@ def main():
             p = subprocess.run([str(x) for x in cmd], cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
                                env={**environ, **(env or {})})
         if p.returncode:
+            if os.environ.get('HAKIOS_SOFT_PATCH') and name.startswith(('patch-', 'm2a-patch')):
+                print(f'WARN soft-skip {name} failed ({p.returncode}); see {out / (name + ".log")}', flush=True)
+                return
             sys.exit(f'{name} failed ({p.returncode}); see {out / (name + ".log")}')
 
     userland_tree = a.userland_tree.resolve()
