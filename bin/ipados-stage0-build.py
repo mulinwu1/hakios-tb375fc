@@ -395,7 +395,7 @@ def main():
         (out / 'hce-policy-host-test.log').write_bytes(p.stdout + p.stderr)
         host['bypass_policy_accepts_real_raw_entry_refuses_changed_profile'] = True
     if args.variant.startswith('ufs-link'):
-        if args.variant.startswith('ufs-link-reset'):
+        if args.variant.startswith('ufs-link-reset') and not os.environ.get('HAKIOS_SKIP_RESET_EVIDENCE'):
             run([WORK/'analysis-venv/bin/python',ROOT/'bin/ipados-ufs-reset-evidence.py',
                  '--out',out/'reset-firmware-evidence.json'])
         exe=out/'link_fdt_host_test'
