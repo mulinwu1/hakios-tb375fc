@@ -79,5 +79,5 @@ jobs:
       - name: m3build
         run: |
           set -ex
-          python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident
+          python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident || { for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
           ls -l work/artifacts/m3a | head -40
