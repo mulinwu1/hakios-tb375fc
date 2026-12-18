@@ -467,6 +467,10 @@ def main():
     ):
         if mark not in (XNU / source).read_text():
             run('patch-' + Path(patch).stem, ['patch', '-p1', '-i', DEVICE / 'patches' / patch], XNU)
+    # patches the per-feature script did not call: miss nothing the author's tree has (console ring = postmortem log).
+    for extra in ('m0-user-exception-report.patch', 'm2-fbcon-scaled-console.patch', 'm3-user-exc-backtrace.patch'):
+        if 'tbcon_ring' not in (XNU / 'osfmk/arm/pe_serial.c').read_text() or extra != 'm2-fbcon-scaled-console.patch':
+            run('patch-' + Path(extra).stem, ['patch', '-p1', '-i', DEVICE / 'patches' / extra], XNU)
     # the device driver copy is the source of truth; keep the kernel tree's copy identical
     ufs_src, ufs_dst = DEVICE / 'drivers/storage/hakios.tb375fc_ufs_ro.c', XNU / 'bsd/dev/hakios.tb375fc_ufs_ro.c'
     if ufs_src.read_bytes() != ufs_dst.read_bytes():
