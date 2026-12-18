@@ -85,7 +85,7 @@ jobs:
           bash xnu/sync-drivers.sh xnu-src/xnu-8796.121.2 | tail -5
           ls -l xnu-src/xnu-8796.121.2/bsd/dev/hakios.tb375fc_ufs_ro.c
           python3 - <<'PY'
-          p='work/sources/hakios-xnu-kernel/xnu-src/xnu-8796.121.2/osfmk/arm64/gic_v3_irq.c'
+          p='xnu-src/xnu-8796.121.2/osfmk/arm64/gic_v3_irq.c'
           s=open(p).read()
           if 'tb375fc gic compat' not in s:
               a='static uint64_t gic_active_iar[MAX_CPUS];'
