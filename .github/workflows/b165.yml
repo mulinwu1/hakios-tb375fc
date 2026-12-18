@@ -84,6 +84,26 @@ jobs:
           ln -sfn $GITHUB_WORKSPACE/devices/tb375fc devices/tb375fc
           bash xnu/sync-drivers.sh xnu-src/xnu-8796.121.2 | tail -5
           ls -l xnu-src/xnu-8796.121.2/bsd/dev/hakios.tb375fc_ufs_ro.c
+      - name: fw
+        run: |
+          set -ex
+          python3 - <<'PY'
+          import urllib.request
+          url='https://raw.githubusercontent.com/LosSantosPro/android_vendor_lenovo_TB375FC/lineage-23.2/proprietary/vendor/firmware/mali_csffw.bin'
+          data=urllib.request.urlopen(url).read()
+          print('mali_csffw.bin', len(data))
+          assert len(data)==290816
+          with open('devices/tb375fc/drivers/gpu/tb375fc_csffw.inc','w') as f:
+              for i in range(0,len(data),16):
+                  f.write('  '+','.join('0x%02x'%b for b in data[i:i+16])+',
+')
+          with open('devices/tb375fc/drivers/wifi/tb375fc_wifi_nvram.h','w') as f:
+              f.write('/* placeholder: device nvdata WIFI (6146 B) not available in CI */
+')
+              f.write('static const unsigned char w_nvram[6146] = { 0 };
+')
+          PY
+          ls -l devices/tb375fc/drivers/gpu/tb375fc_csffw.inc devices/tb375fc/drivers/wifi/tb375fc_wifi_nvram.h
       - name: m3build
         env:
           HAKIOS_SOFT_PATCH: '1'
