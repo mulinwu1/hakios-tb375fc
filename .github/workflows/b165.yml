@@ -130,9 +130,22 @@ jobs:
           curl -fsSL -o work/evidence/20261105T073419Z/fdt.dtb https://github.com/mulinwu1/hakios-tb375fc/releases/download/inputs165/fdt.dtb
           curl -fsSL -o /tmp/boot_zux.img https://github.com/mulinwu1/hakios-tb375fc/releases/download/inputs165/boot.img
           python3 work/sources/aosp-avb/avbtool.py erase_footer --image /tmp/boot_zux.img
-          python3 work/sources/aosp-avb/avbtool.py add_hash_footer --image /tmp/boot_zux.img --partition_size 67108864 --partition_name boot --algorithm NONE --hash_algorithm sha256
-          cp /tmp/boot_zux.img ../.local/postinstall/root-gapps/post-root-backup/boot_a.img
-          ls -l ../.local/postinstall/root-gapps/post-root-backup/boot_a.img work/evidence/20261105T073419Z/fdt.dtb work/sources/aosp-avb/avbtool.py work/sources/aosp-mkbootimg/mkbootimg.py
+          sudo apt-get install -y -qq lz4
+          python3 - <<'PY'
+          import subprocess, sys
+          args = subprocess.check_output([sys.executable,'work/sources/aosp-mkbootimg/unpack_bootimg.py','--boot_img','/tmp/boot_zux.img','--out','/tmp/ub','--format','mkbootimg','-0']).split(b'')[:-1]
+          args=[a.decode() for a in args]
+          print(args)
+          subprocess.run(['lz4','-d','-f','/tmp/ub/kernel','/tmp/ub/kernel.raw'], check=True)
+          raw=open('/tmp/ub/kernel.raw','rb').read()
+          print('raw kernel', len(raw), raw[56:60])
+          assert raw[56:60]==b'ARM'+bytes([0x64])
+          args[args.index('--kernel')+1]='/tmp/ub/kernel.raw'
+          subprocess.run([sys.executable,'work/sources/aosp-mkbootimg/mkbootimg.py',*args,'--output','/tmp/boot_pack.img'], check=True)
+          PY
+          python3 work/sources/aosp-avb/avbtool.py add_hash_footer --image /tmp/boot_pack.img --partition_size 67108864 --partition_name boot --algorithm NONE --hash_algorithm sha256
+          cp /tmp/boot_pack.img ../.local/postinstall/root-gapps/post-root-backup/boot_a.img
+          ls -l ../.local/postinstall/root-gapps/post-root-backup/boot_a.img
       - name: m3build
         env:
           HAKIOS_SOFT_PATCH: '1'
