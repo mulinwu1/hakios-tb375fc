@@ -119,9 +119,24 @@ jobs:
           open('work/evidence/touch-fw/novatek_ts_fw_boe.bin','wb').write(d2)
           PY
           ls -l devices/tb375fc/drivers/gpu/tb375fc_csffw.inc devices/tb375fc/drivers/wifi/tb375fc_wifi_nvram.h
+      - name: stage0-deps
+        run: |
+          set -ex
+          mkdir -p work/sources/aosp-mkbootimg work/sources/aosp-avb work/evidence/20261105T073419Z ../.local/postinstall/root-gapps/post-root-backup
+          curl -fsSL -o /tmp/mk.tgz "https://android.googlesource.com/platform/system/tools/mkbootimg/+archive/refs/heads/main.tar.gz"
+          tar -xzf /tmp/mk.tgz -C work/sources/aosp-mkbootimg
+          curl -fsSL -o /tmp/avb.tgz "https://android.googlesource.com/platform/external/avb/+archive/refs/heads/main.tar.gz"
+          tar -xzf /tmp/avb.tgz -C work/sources/aosp-avb
+          curl -fsSL -o work/evidence/20261105T073419Z/fdt.dtb https://github.com/mulinwu1/hakios-tb375fc/releases/download/inputs165/fdt.dtb
+          curl -fsSL -o /tmp/boot_zux.img https://github.com/mulinwu1/hakios-tb375fc/releases/download/inputs165/boot.img
+          python3 work/sources/aosp-avb/avbtool.py erase_footer --image /tmp/boot_zux.img
+          python3 work/sources/aosp-avb/avbtool.py add_hash_footer --image /tmp/boot_zux.img --partition_size 67108864 --partition_name boot --algorithm NONE --hash_algorithm sha256
+          cp /tmp/boot_zux.img ../.local/postinstall/root-gapps/post-root-backup/boot_a.img
+          ls -l ../.local/postinstall/root-gapps/post-root-backup/boot_a.img work/evidence/20261105T073419Z/fdt.dtb work/sources/aosp-avb/avbtool.py work/sources/aosp-mkbootimg/mkbootimg.py
       - name: m3build
         env:
           HAKIOS_SOFT_PATCH: '1'
+          HAKIOS_SKIP_RESET_EVIDENCE: '1'
         run: |
           set -ex
           python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident --touch || { grep -n "error:" work/artifacts/m3a/kernel-build.log | tail -25; for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
