@@ -159,14 +159,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m3a
+          name: m3cand
           path: |
-            work/artifacts/m3a/offline-stage0
-            work/artifacts/m3a/payload.bin
-            work/artifacts/m3a/system.apfs
-            work/artifacts/m3a/root.apfs
+            work/artifacts/m3a/offline-stage0/boot-candidate/boot-v4-UNSIGNED-OFFLINE.img
+            work/artifacts/m3a/offline-stage0/boot-candidate/result.json
+            work/artifacts/m3a/offline-stage0/result.json
             work/artifacts/m3a/boot-args.txt
-            work/artifacts/m3a/hakios-kernel
-            work/artifacts/m3a/identity-stage0.h
-            work/artifacts/m3a/*.log
           if-no-files-found: warn
