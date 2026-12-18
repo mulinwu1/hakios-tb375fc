@@ -1,0 +1,41 @@
+name: b165
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/b165.yml'
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld flex bison m4 autoconf automake libtool libxml2-dev libtinfo6 p7zip-full xz-utils
+      - name: theos
+        run: |
+          set -ex
+          mkdir -p $HOME/theos/toolchain $HOME/theos/sdks
+          curl -fsSL -o /tmp/tc.tar.xz https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz
+          ls -la /tmp/tc.tar.xz
+          tar -xJf /tmp/tc.tar.xz -C $HOME/theos/toolchain/
+          ls $HOME/theos/toolchain/
+          ls $HOME/theos/toolchain/linux/iphone/bin | head
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git $HOME/theos/sdks-git
+          git -C $HOME/theos/sdks-git sparse-checkout set iPhoneOS16.5.sdk
+          ln -sfn $HOME/theos/sdks-git/iPhoneOS16.5.sdk $HOME/theos/sdks/iPhoneOS16.5.sdk
+          ls $HOME/theos/sdks/iPhoneOS16.5.sdk
+      - name: xnu
+        run: |
+          set -ex
+          mkdir -p work/sources
+          curl -fsSL -o /tmp/hk.tar.gz https://github.com/oosexgang/hakios-xnu-kernel/archive/87bf4851bcc9cbb24fd79997820aa3661abe4ea5.tar.gz
+          tar -xzf /tmp/hk.tar.gz -C work/sources
+          mv work/sources/hakios-xnu-kernel-87bf485* work/sources/hakios-xnu-kernel
+          cd work/sources/hakios-xnu-kernel
+          bash xnu/apply.sh
+          bash xnu-deps/setup.sh
+          ./xnu-build.sh -j$(nproc) -k || true
+          ls -l xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
