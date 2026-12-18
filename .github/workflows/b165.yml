@@ -110,6 +110,13 @@ jobs:
           with open('devices/tb375fc/drivers/wifi/tb375fc_wifi_nvram.h','w') as f:
               f.write('/* placeholder: device nvdata WIFI (6146 B) not available in CI */'+nl)
               f.write('static const unsigned char w_nvram[6146] = { 0 };'+nl)
+          import os
+          os.makedirs('work/evidence/touch-fw', exist_ok=True)
+          u2='https://raw.githubusercontent.com/LosSantosPro/android_vendor_lenovo_TB375FC/lineage-23.2/proprietary/vendor/firmware/novatek_ts_fw_boe.bin'
+          d2=urllib.request.urlopen(u2).read()
+          print('novatek_ts_fw_boe.bin', len(d2))
+          assert len(d2)==245760
+          open('work/evidence/touch-fw/novatek_ts_fw_boe.bin','wb').write(d2)
           PY
           ls -l devices/tb375fc/drivers/gpu/tb375fc_csffw.inc devices/tb375fc/drivers/wifi/tb375fc_wifi_nvram.h
       - name: m3build
@@ -117,5 +124,5 @@ jobs:
           HAKIOS_SOFT_PATCH: '1'
         run: |
           set -ex
-          python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident || { grep -n "error:" work/artifacts/m3a/kernel-build.log | tail -25; for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
+          python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident --touch || { grep -n "error:" work/artifacts/m3a/kernel-build.log | tail -25; for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
           ls -l work/artifacts/m3a | head -40
