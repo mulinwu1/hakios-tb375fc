@@ -78,6 +78,8 @@ jobs:
           python3 bin/ipados-tb375fc-ipad-profile.py retarget --tree work/variants/ipad-16.5
           python3 bin/ipados-tb375fc-ipad-profile.py build-compat --tree work/variants/ipad-16.5 --ldid $PWD/work/toolchains/theos/toolchain/linux/iphone/bin/ldid
       - name: m3build
+        env:
+          HAKIOS_SOFT_PATCH: '1'
         run: |
           set -ex
           python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident || { for f in work/artifacts/m3a/*.log; do echo "=== $f"; tail -40 "$f"; done; exit 1; }
