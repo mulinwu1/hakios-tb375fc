@@ -33,11 +33,10 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git work/toolchains/sdks-git
           git -C work/toolchains/sdks-git sparse-checkout set iPhoneOS16.5.sdk
           ln -sfn $PWD/work/toolchains/sdks-git/iPhoneOS16.5.sdk work/toolchains/theos/sdks/iPhoneOS16.5.sdk
-          cat > work/env.sh <<'EOS'
-          export THEOS="$PWD/work/toolchains/theos"
-          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
-          export JOBS=$(nproc)
-          EOS
+          printf 'export THEOS="%s/work/toolchains/theos"
+export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+export JOBS=%s
+' "$GITHUB_WORKSPACE" "$(nproc)" > work/env.sh
           cat work/env.sh
           echo "THEOS=$PWD/work/toolchains/theos" >> $GITHUB_ENV
       - name: xnu
