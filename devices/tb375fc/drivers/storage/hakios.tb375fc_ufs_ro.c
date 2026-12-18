@@ -138,14 +138,14 @@ extern void tb375fc_scanout_capture_end(void) __attribute__((weak));
 #define FR_LBA          128u
 #define FR_BLOCKS       8u
 #define FR_MAGIC        0x52464254u    /* "TBFR" */
-#define MRD_LBA         31170552u
+#define MRD_LBA         62410744u
 #define MRD_BLOCKS      65536u
 #define SHOT_CHUNK      64u            /* 256 KiB per PRDT entry */
-#define TBI_LBA         14393088u
-#define TBI_END         31170552u
-#define DV1_LBA         29073152u
+#define TBI_LBA         45633528u
+#define TBI_END         62410744u
+#define DV1_LBA         60313592u
 #define DV1_BLOCKS      1048576u
-#define DV2_LBA         18587392u
+#define DV2_LBA         49827832u
 #define DV2_BLOCKS      10485760u
 #define DV_MAX_CHUNK    MAX_CMD_BLOCKS
 
@@ -2025,7 +2025,7 @@ void tb375fc_ufs_ro_init(void)
     why = "window";
     if (!((handoff[4] == UFS_RO_HEAD_LBA && handoff[5] == 1) ||
           (handoff[4] >= 200704 && handoff[5] >= 1 && handoff[4] + handoff[5] <= 200704 + 16384) ||
-          (handoff[4] >= 31170552 && handoff[5] >= 1 && handoff[4] + handoff[5] <= 31170552 + 65536) ||
+          (handoff[4] >= 45633528 && handoff[5] >= 1 && handoff[4] + handoff[5] <= 45633528 + 16777216) ||
           (handoff[4] >= 1492992 && handoff[5] >= 1 && handoff[4] + handoff[5] <= 1492992 + 1310720))) goto bad;
     ufs_ro_window_lba = (uint32_t)handoff[4];
     ufs_ro_window_blocks = (uint32_t)handoff[5];
