@@ -662,7 +662,7 @@ def main():
     os.environ['STAGE0_IDENTITY'] = str(out / 'identity-stage0.h')
     run('offline-stage0', [sys.executable, ROOT / 'bin/ipados-stage0-build.py', '--variant', 'ufs-link-reset-read-m1b',
                            '--xnu-checkpoint', '0', '--xnu-rtclock', '--xnu-ufs-ro', '--ufs-root-super', out / 'system.apfs',
-                           '--ramdisk1', '--xnu-memory-high', '--wdt', '30', '--smp', str(a.smp), '--display-console', '--display-video',
+                           '--ramdisk1', '--xnu-memory-high', '--wdt', '30', '--smp', str(a.smp), '--display-console',
                            *(['--touch'] if a.touch else []), '--out', out / 'offline-stage0'])
     r = json.loads((out / 'offline-stage0/result.json').read_text())
     print(json.dumps({'passed': r['passed'], 'candidate': r['boot_candidate'], 'ufs_root': r.get('ufs_root'),
