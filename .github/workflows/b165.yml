@@ -36,6 +36,6 @@ jobs:
           mv work/sources/hakios-xnu-kernel-87bf485* work/sources/hakios-xnu-kernel
           cd work/sources/hakios-xnu-kernel
           bash xnu/apply.sh
-          bash xnu-deps/setup.sh
+          bash xnu-deps/setup.sh || { echo ===exporthdrs.log===; tail -120 xnu-deps/exporthdrs.log; exit 1; }
           ./xnu-build.sh -j$(nproc) -k || true
           ls -l xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
