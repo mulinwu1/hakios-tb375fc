@@ -33,12 +33,12 @@ UFS_ROOT_LBA = 200704 + UFS_ROOT_OFFSET // 4096
 UFS_ROOT_BLOCKS = 1024
 # mrdump (sdc81): LUN2 LBA 31170552, 65536 blocks (256 MiB). Root images there are written from
 # Android (bin/tb375fc-mrdump-root.py); user-approved place for a larger root (2026-11-08).
-MRDUMP_LBA = 31170552
+MRDUMP_LBA = 62410744
 MRDUMP_BLOCKS = 65536
 # super (sdc79, LUN2 LBA 444416, 9 GiB): its unallocated tail from 4 GiB in, up to 5 GiB (user-approved
 # 2026-11-08; bin/tb375fc-mrdump-root.py --super writes it after checking lpdump and the OTA state).
-SUPER_ROOT_LBA = 444416 + (4 << 30) // 4096
-SUPER_ROOT_BLOCKS = (5 << 30) // 4096
+SUPER_ROOT_LBA = 45633528   # tb_ipados start (this device, 64 GiB partition)
+SUPER_ROOT_BLOCKS = (64 << 30) // 4096
 # From the device's LK log: kernel @ 0x40000000, DTB @ 0x47c80000.
 DTB_DISTANCE = 0x47c80000 - 0x40000000
 TARGET_CFLAGS = [
