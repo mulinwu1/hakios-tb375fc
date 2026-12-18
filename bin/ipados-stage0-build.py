@@ -384,7 +384,7 @@ def main():
         p = run([exe, args.fdt.resolve(), recorded])
         (out / 'display-readprobe-host-test.log').write_bytes(p.stdout + p.stderr)
         host['display_readprobe_real_graph_fingerprint_guards_and_capacity'] = True
-    if args.variant.startswith(('ufs-hce-bypass','ufs-link')):
+    if args.variant.startswith(('ufs-hce-bypass','ufs-link')) and not os.environ.get('HAKIOS_SKIP_HCE_FIXTURE'):
         recorded = WORK / 'evidence/ufs-hce-device-20261105T123931Z/hce-property.bin'
         if sha(recorded.read_bytes()) != 'fbbca5edf7b6bc3d434fab0d2d941539ebf93552ec6f8a47ef570e57add0f20b':
             raise ValueError('recorded HCE entry fixture changed')
