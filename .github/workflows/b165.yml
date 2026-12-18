@@ -84,6 +84,16 @@ jobs:
           ln -sfn $GITHUB_WORKSPACE/devices/tb375fc devices/tb375fc
           bash xnu/sync-drivers.sh xnu-src/xnu-8796.121.2 | tail -5
           ls -l xnu-src/xnu-8796.121.2/bsd/dev/hakios.tb375fc_ufs_ro.c
+          python3 - <<'PY'
+          p='work/sources/hakios-xnu-kernel/xnu-src/xnu-8796.121.2/osfmk/arm64/gic_v3_irq.c'
+          s=open(p).read()
+          if 'tb375fc gic compat' not in s:
+              a='static uint64_t gic_active_iar[MAX_CPUS];'
+              assert s.count(a)==1
+              s=s.replace(a, a+chr(10)+'static bool gic_rtclock_return, gic_resident;   /* tb375fc gic compat */')
+              open(p,'w').write(s)
+              print('gic compat decl added')
+          PY
       - name: fw
         run: |
           set -ex
