@@ -12,21 +12,33 @@ jobs:
       - uses: actions/checkout@v4
       - name: deps
         run: |
+          set -x
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld flex bison m4 autoconf automake libtool libxml2-dev libtinfo6 uuid-dev p7zip-full xz-utils
+          sudo apt-get install -y -qq clang lld llvm flex bison m4 autoconf automake libtool libxml2-dev libtinfo6 uuid-dev xz-utils p7zip-full
+          sudo ln -sf /usr/lib/llvm-18/bin/dsymutil /usr/bin/dsymutil || true
+          ls -l /usr/bin/dsymutil || true
+          df -h /
       - name: theos
         run: |
           set -ex
-          mkdir -p $HOME/theos/toolchain $HOME/theos/sdks
+          mkdir -p work/toolchains/theos/toolchain work/toolchains/theos/sdks
+          git clone -q --depth 1 https://github.com/theos/theos.git work/toolchains/theos-src || true
+          cp -a work/toolchains/theos-src/. work/toolchains/theos/ || true
+          rm -rf work/toolchains/theos-src
           curl -fsSL -o /tmp/tc.tar.xz https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz
-          ls -la /tmp/tc.tar.xz
-          tar -xJf /tmp/tc.tar.xz -C $HOME/theos/toolchain/
-          ls $HOME/theos/toolchain/
-          ls $HOME/theos/toolchain/linux/iphone/bin | head
-          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git $HOME/theos/sdks-git
-          git -C $HOME/theos/sdks-git sparse-checkout set iPhoneOS16.5.sdk
-          ln -sfn $HOME/theos/sdks-git/iPhoneOS16.5.sdk $HOME/theos/sdks/iPhoneOS16.5.sdk
-          ls $HOME/theos/sdks/iPhoneOS16.5.sdk
+          tar -xJf /tmp/tc.tar.xz -C work/toolchains/theos/toolchain/
+          rm -f /tmp/tc.tar.xz
+          ls work/toolchains/theos/toolchain/linux/iphone/bin | head -50
+          ls work/toolchains/theos/toolchain/linux/iphone/bin | grep -i dsym || echo "no dsymutil in theos toolchain"
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git work/toolchains/sdks-git
+          git -C work/toolchains/sdks-git sparse-checkout set iPhoneOS16.5.sdk
+          ln -sfn $PWD/work/toolchains/sdks-git/iPhoneOS16.5.sdk work/toolchains/theos/sdks/iPhoneOS16.5.sdk
+          cat > work/env.sh <<'EOS'
+          export THEOS="$PWD/work/toolchains/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          export JOBS=$(nproc)
+          EOS
+          cat work/env.sh
       - name: xnu
         run: |
           set -ex
@@ -39,3 +51,21 @@ jobs:
           bash xnu-deps/setup.sh || { echo ===exporthdrs.log===; tail -120 xnu-deps/exporthdrs.log; exit 1; }
           ./xnu-build.sh -j$(nproc) -k BUILD_DSYM=0 || true
           ls -l xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
+      - name: ipsw
+        run: |
+          set -ex
+          curl -fsSL -o /tmp/ipad.ipsw https://updates.cdn-apple.com/2023SpringFCS/fullrestores/032-85273/20D959A6-6A24-4E16-886F-90178C266CF9/iPad_Pro_HFR_16.5_20F66_Restore.ipsw
+          ls -l /tmp/ipad.ipsw
+          sha256sum /tmp/ipad.ipsw
+      - name: profile
+        run: |
+          set -ex
+          python3 bin/ipados-tb375fc-ipad-profile.py prepare --ipsw /tmp/ipad.ipsw --out work/variants/ipad-16.5
+          python3 bin/ipados-tb375fc-ipad-profile.py unpack --tree work/variants/ipad-16.5
+          python3 bin/ipados-tb375fc-ipad-profile.py retarget --tree work/variants/ipad-16.5
+          python3 bin/ipados-tb375fc-ipad-profile.py build-compat --tree work/variants/ipad-16.5 --ldid $PWD/work/toolchains/theos/toolchain/linux/iphone/bin/ldid
+      - name: m3build
+        run: |
+          set -ex
+          python3 bin/ipados-tb375fc-m3-darwin-build.py --userland-tree work/variants/ipad-16.5 --out work/artifacts/m3a --jobs 4 --resident
+          ls -l work/artifacts/m3a | head -40
