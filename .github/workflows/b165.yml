@@ -58,6 +58,17 @@ jobs:
           curl -fsSL -o /tmp/ipad.ipsw https://updates.cdn-apple.com/2023SpringFCS/fullrestores/032-85273/20D959A6-6A24-4E16-886F-90178C266CF9/iPad_Pro_HFR_16.5_20F66_Restore.ipsw
           ls -l /tmp/ipad.ipsw
           sha256sum /tmp/ipad.ipsw
+          curl -fsSL -o /tmp/iphone.ipsw 'https://updates.cdn-apple.com/2023SpringFCS/fullrestores/032-85130/6AB0D10A-8AF9-4F6C-8CF5-A1B315CABE88/iPhone10,3,iPhone10,6_16.5_20F66_Restore.ipsw'
+          ls -l /tmp/iphone.ipsw
+          sha256sum /tmp/iphone.ipsw
+      - name: baseline
+        run: |
+          set -ex
+          cd work/sources/hakios-xnu-kernel
+          bash sysimage/unpack.sh /tmp/iphone.ipsw
+          rm -f /tmp/iphone.ipsw
+          ls sysimage/20F66__iPhone10,3_6 | head -5
+          df -h /
       - name: profile
         run: |
           set -ex
