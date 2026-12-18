@@ -39,6 +39,7 @@ jobs:
           export JOBS=$(nproc)
           EOS
           cat work/env.sh
+          echo "THEOS=$PWD/work/toolchains/theos" >> $GITHUB_ENV
       - name: xnu
         run: |
           set -ex
