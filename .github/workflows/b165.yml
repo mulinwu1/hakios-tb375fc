@@ -13,7 +13,7 @@ jobs:
       - name: deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld flex bison m4 autoconf automake libtool libxml2-dev libtinfo6 p7zip-full xz-utils
+          sudo apt-get install -y -qq clang lld flex bison m4 autoconf automake libtool libxml2-dev libtinfo6 uuid-dev p7zip-full xz-utils
       - name: theos
         run: |
           set -ex
