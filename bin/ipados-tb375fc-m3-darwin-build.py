@@ -628,8 +628,9 @@ def main():
              and line != '# CONFIG_HAKIOS_BATTERY is not set']
     config.write_text('\n'.join(lines) + '\nCONFIG_HAKIOS_BATTERY=y\n')
     # the station surface (hakios.sta/apple80211/wlan) for tb375fc_wifi.h's MT6897 scan driver (tbwifi=8), without ath11k
+    if 'driver WIFI_STA' in (TREE / 'drivers/wifi/conf').read_text():
     lines = [line for line in config.read_text().splitlines() if not line.startswith('CONFIG_HAKIOS_WIFI_STA=')
-             and line != '# CONFIG_HAKIOS_WIFI_STA is not set']
+        and line != '# CONFIG_HAKIOS_WIFI_STA is not set']
     config.write_text('\n'.join(lines) + '\nCONFIG_HAKIOS_WIFI_STA=y\n')
     shutil.copy2(config, TREE / '.config')
     if 'tbextramem=1' in boot_tokens:
