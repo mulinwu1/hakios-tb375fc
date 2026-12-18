@@ -133,7 +133,7 @@ jobs:
           sudo apt-get install -y -qq lz4
           python3 - <<'PY'
           import subprocess, sys
-          args = subprocess.check_output([sys.executable,'work/sources/aosp-mkbootimg/unpack_bootimg.py','--boot_img','/tmp/boot_zux.img','--out','/tmp/ub','--format','mkbootimg','-0']).split(b'')[:-1]
+          args = subprocess.check_output([sys.executable,'work/sources/aosp-mkbootimg/unpack_bootimg.py','--boot_img','/tmp/boot_zux.img','--out','/tmp/ub','--format','mkbootimg','-0']).split(bytes([0]))[:-1]
           args=[a.decode() for a in args]
           print(args)
           subprocess.run(['lz4','-d','-f','/tmp/ub/kernel','/tmp/ub/kernel.raw'], check=True)
