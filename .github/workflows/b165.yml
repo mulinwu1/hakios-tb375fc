@@ -90,7 +90,7 @@ jobs:
           if 'tb375fc gic compat' not in s:
               a='static uint64_t gic_active_iar[MAX_CPUS];'
               assert s.count(a)==1
-              s=s.replace(a, a+chr(10)+'static bool gic_rtclock_return, gic_resident;   /* tb375fc gic compat */')
+              s=s.replace(a, a+chr(10)+'static bool gic_rtclock_return, gic_resident, gic_ns_group_view, gic_timer_isolated; static uint32_t gic_resident_restored, gic_resident_was_enabled; /* tb375fc gic compat */')
               open(p,'w').write(s)
               print('gic compat decl added')
           PY
