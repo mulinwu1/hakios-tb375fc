@@ -665,6 +665,26 @@ def main():
             if 'tb375fc dbg cp6' not in s:
                 s = s.replace(anchor, '\tloader_checkpoint(6); /* tb375fc dbg cp6 */\n' + anchor, 1)
                 ai.write_text(s)
+            lr = XNU / 'osfmk/arm64/loader_return.c'
+            t = lr.read_text()
+            T9 = chr(9); N10 = chr(10)
+            old1 = T9 + 'return (uint64_t)va + loader_stub_slot[3];' + N10 + '}'
+            new1 = (T9 + 'uint64_t v = (uint64_t)va;' + N10 + N10 +
+                    T9 + '/* tb375fc vp-phase: in the V=P phase (start.s .. arm_vm_init) a kernel pointer is' + N10 +
+                    T9 + ' * already a physical address; only the KVA range needs loader_stub_slot[3] added. */' + N10 +
+                    T9 + 'if (v < 0xffff000000000000ULL) {' + N10 + T9 + T9 + 'return v;' + N10 + T9 + '}' + N10 +
+                    T9 + 'return v + loader_stub_slot[3];' + N10 + '}')
+            if 'tb375fc vp-phase' not in t:
+                if t.count(old1) != 1:
+                    sys.exit('loader_return static_kvtophys anchor missing: %d' % t.count(old1))
+                t = t.replace(old1, new1, 1)
+            old2 = T9 + 'if (PE_parse_boot_argn("bootcpu", &own_core, sizeof(own_core))) {'
+            new2 = T9 + 'if (PE_state.bootArgs != NULL && PE_parse_boot_argn("bootcpu", &own_core, sizeof(own_core))) {'
+            if 'PE_state.bootArgs != NULL' not in t:
+                if t.count(old2) != 1:
+                    sys.exit('loader_return bootcpu anchor missing: %d' % t.count(old2))
+                t = t.replace(old2, new2, 1)
+            lr.write_text(t)
         else:
             anchor = '\tarm_slide_rebase_and_sign_image();\n'
             if s.count(anchor) != 1:
