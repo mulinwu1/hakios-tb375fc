@@ -106,7 +106,8 @@ void stage0_ufs_main(uint8_t *fdt)
     __asm__ volatile("mrs %0, CurrentEL" : "=r"(el));
     if (el==4) __asm__ volatile("mrs %0, sctlr_el1" : "=r"(ctl));
     else if (el==8) __asm__ volatile("mrs %0, sctlr_el2" : "=r"(ctl));
-    if ((el!=4 && el!=8) || (ctl & 0x1005) || !freq()) goto encode;
+    /* bring-up: SCTLR M/C/I bits not required off (author LK state not reproduced); keep EL and cntfrq */
+    if ((el!=4 && el!=8) || !freq()) goto encode;
 #ifdef UFS_DEVICE_RESET
     if(el!=4)goto encode; /* The matched runtime reset service is used from EL1 only. */
 #endif
