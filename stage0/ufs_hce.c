@@ -84,6 +84,40 @@ static void snapshot(uintptr_t b, uint32_t *s)
 static void put32(uint8_t *p, uint32_t v)
 { p[0]=v>>24; p[1]=v>>16; p[2]=v>>8; p[3]=v; }
 
+#if defined(UFS_COLD_READ) && !defined(STAGE0_UFS_QEMU)
+/* TB375FC bring-up: the 592-byte wire only travels in the FDT, which is gone
+ * after the next reboot. Also persist it as a ramoops dmesg record: the dmesg
+ * zones at 0x48090000 (31 x 4096 B, PRZ flags 0 = not zapped per boot) keep a
+ * valid record across reboots and pstore then exposes it as
+ * /sys/fs/pstore/dmesg-ramoops-0 once Android boots. Two copies (zones 0,1). */
+static void wire_to_ramoops(const uint8_t *w, uint32_t n)
+{
+    static const char hdr[] = "====0.000000-D\n";
+    static const char tag[] = "TBWIRE1\n";
+    const uint32_t hlen = sizeof(hdr) - 1, tlen = sizeof(tag) - 1;
+    const uint32_t total = hlen + tlen + n;
+    if (total > 4096u - 12u) return;
+    for (unsigned z = 0; z < 2; z++) {
+        uintptr_t base = 0x48090000u + z * 4096u;
+        volatile uint32_t *h = (volatile uint32_t *)base;
+        volatile uint8_t *d = (volatile uint8_t *)(base + 12u);
+        h[0] = 0x43474244u; /* PERSISTENT_RAM_SIG */
+        h[1] = 0u;          /* start */
+        h[2] = total;       /* size */
+        for (uint32_t i = 0; i < hlen; i++) d[i] = (uint8_t)hdr[i];
+        for (uint32_t i = 0; i < tlen; i++) d[hlen + i] = (uint8_t)tag[i];
+        for (uint32_t i = 0; i < n; i++) d[hlen + tlen + i] = w[i];
+        __asm__ volatile("dsb sy" ::: "memory");
+        uint64_t ctr;
+        __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr));
+        uintptr_t line = 4u << ((ctr >> 16) & 0xfu);
+        uintptr_t a = base & ~(line - 1), end = base + 12u + total;
+        for (; a < end; a += line) __asm__ volatile("dc civac, %0" :: "r"(a) : "memory");
+        __asm__ volatile("dsb sy" ::: "memory");
+    }
+}
+#endif
+
 int stage0_record_blob(uint8_t *, const char *, const uint8_t *, uint32_t);
 extern int stage0_last_status;
 void stage0_ufs_main(uint8_t *fdt)
@@ -242,6 +276,9 @@ encode:;
     ufs_link_encode(&link,wire+BASE_BYTES);
 #endif
     stage0_last_status=stage0_record_blob(fdt,PROP,wire,sizeof(wire));
+#ifdef UFS_COLD_READ
+    wire_to_ramoops(wire,sizeof(wire));
+#endif
     if (status==DISABLE_TIMEOUT || status==NOT_RESTORED)
         for (;;) __asm__ volatile("wfe"); /* uncertain state: platform watchdog */
 #ifdef UFS_COLD_READ
