@@ -278,6 +278,18 @@ encode:;
     stage0_last_status=stage0_record_blob(fdt,PROP,wire,sizeof(wire));
 #ifdef UFS_COLD_READ
     wire_to_ramoops(wire,sizeof(wire));
+    if (stage0_last_status) {
+        /* This device's /chosen has only 496 B of page room (FDT 613904 B in the
+         * 0x47c80000 0x96000 reservation), so the 592-byte record above always
+         * fails S0_NO_ROOM. Record a shorter prefix under a short name; it can be
+         * pulled from /proc/device-tree/chosen/tb375fc,w while in recovery. */
+        static const uint32_t lens[4] = {464u, 320u, 200u, 96u};
+        for (unsigned t = 0; t < 4; t++) {
+            int r = stage0_record_blob(fdt, "tb375fc,w", wire, lens[t]);
+            if (r == 0) { stage0_last_status = 0; break; }
+            if (r == 4) break; /* S0_ALREADY */
+        }
+    }
 #endif
     if (status==DISABLE_TIMEOUT || status==NOT_RESTORED)
         for (;;) __asm__ volatile("wfe"); /* uncertain state: platform watchdog */
