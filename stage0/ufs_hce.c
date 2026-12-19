@@ -275,6 +275,44 @@ encode:;
 #elif defined(UFS_LINK_PROBE)
     ufs_link_encode(&link,wire+BASE_BYTES);
 #endif
+#ifdef UFS_COLD_READ
+    {
+        /* Existence oracle: recovery adbd (uid 2000, u:r:adbd:s0) cannot open
+         * /proc/device-tree files (EACCES) but stat tells exists vs ENOENT.
+         * Encode a few diagnostic bits as tiny /chosen properties first so they
+         * fit before the big record may consume the room. */
+        static const char *const bstr[5] = {"tbb0", "tbb1", "tbb2", "tbb3", "tbb4"};
+        static const char *const estr[2] = {"tbe0", "tbe1"};
+        static const char *const pstr[2] = {"tbp0", "tbp1"};
+        static const char *const wstr[3] = {"tbw0", "tbw1", "tbw2"};
+        static const char *const cstr[5] = {"tbc0", "tbc1", "tbc2", "tbc3", "tbc4"};
+        static const char *const nstr[2] = {"tbn0", "tbn1"};
+        uint32_t one = 1;
+        const uint8_t *pv = (const uint8_t *)&one;
+        unsigned nz = 0;
+        for (unsigned i = 2; i < 16; i++) if (snaps[0][i]) nz = 1;
+        for (unsigned i = 0; i < 5; i++)
+            if ((status >> i) & 1u) stage0_record_blob(fdt, bstr[i], pv, 4);
+        for (unsigned i = 0; i < 5; i++) {
+            int ok = 0;
+            if (i == 0) ok = snaps[0][0] == 0x55c7051fu;
+            if (i == 1) ok = snaps[0][1] == 0x400u;
+            if (i == 2) ok = snaps[0][17] == 0x01440000u;
+            if (i == 3) ok = (snaps[0][16] & 3u) == 3u;
+            if (i == 4) ok = (snaps[0][15] & ~0x80u) == 0x102u;
+            if (ok) stage0_record_blob(fdt, cstr[i], pv, 4);
+        }
+        if (nz) stage0_record_blob(fdt, nstr[0], pv, 4);
+        if (snaps[0][18]) stage0_record_blob(fdt, nstr[1], pv, 4);
+        for (unsigned i = 0; i < 2; i++)
+            if ((el >> (2 + i)) & 1u) stage0_record_blob(fdt, estr[i], pv, 4);
+        for (unsigned i = 0; i < 2; i++)
+            if ((phases >> i) & 1u) stage0_record_blob(fdt, pstr[i], pv, 4);
+        for (unsigned i = 0; i < 3; i++)
+            if ((writes >> i) & 1u) stage0_record_blob(fdt, wstr[i], pv, 4);
+        if (restored) stage0_record_blob(fdt, "tbr0", pv, 4);
+    }
+#endif
     stage0_last_status=stage0_record_blob(fdt,PROP,wire,sizeof(wire));
 #ifdef UFS_COLD_READ
     wire_to_ramoops(wire,sizeof(wire));
