@@ -645,6 +645,24 @@ def main():
         else:
             run('check-m4-extra-ram', [*base, '--forward', '--dry-run'], XNU)
             run('patch-m4-extra-ram', [*base, '--forward'], XNU)
+    dbg_ckpt = os.environ.get('DBG_CHECKPOINT', '')
+    if dbg_ckpt in ('6', '7'):
+        ai = XNU / 'osfmk/arm/arm_init.c'
+        s = ai.read_text()
+        if dbg_ckpt == '6':
+            anchor = '\tarm_setup_pre_sign();\n'
+            if s.count(anchor) != 1:
+                sys.exit('arm_init anchor missing for checkpoint 6 insertion')
+            if 'tb375fc dbg cp6' not in s:
+                s = s.replace(anchor, '\tloader_checkpoint(6); /* tb375fc dbg cp6 */\n' + anchor, 1)
+                ai.write_text(s)
+        else:
+            anchor = '\tarm_slide_rebase_and_sign_image();\n'
+            if s.count(anchor) != 1:
+                sys.exit('arm_init anchor missing for checkpoint 7 insertion')
+            if 'tb375fc dbg cp7' not in s:
+                s = s.replace(anchor, anchor + '\tloader_checkpoint(7); /* tb375fc dbg cp7 */\n', 1)
+                ai.write_text(s)
     # Do not inherit a userland tree's XNU_SRC; xnu-build.sh would cd there and skip the real compile.
     run('kernel-build', ['make', 'SHELL=/bin/bash', 'kernel', f'JOBS={a.jobs}'], TREE,
         env={'XNU_SRC': str(XNU)}, drop=('XNU_SRC',))
