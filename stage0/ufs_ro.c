@@ -446,6 +446,21 @@ static int m1a_process(uintptr_t b,struct ufs_ro_result *r)
     xnu_boot_ufs_ro(b, r->head_crc);
 #endif
     len+=xnu_boot_run(msg+len, TX_CAP-64-len);
+    /* debug marker: xnu_boot_run returned (checkpoint hit). Write M1AD state 5 to LBA120
+     * right away (saving the first 8 KiB of tx_data in data[]), then continue as before.
+     * Final state seen from Android: 5 = returned then log/verify path did not finish,
+     * 3 = the whole path finished, 4 = postmortem (xnu never returned). */
+    {
+        for (unsigned i = 0; i < 8192; i++) data[i] = tx_data[i];
+        zero(tx_data, UFS_RO_BLOCK);
+        put32(tx_data, 0x4d314144u); put32(tx_data + 4, 1u); put32(tx_data + 8, 5u);
+        put32(tx_data + 12, seq); put32(tx_data + 16, token);
+        for (unsigned i = 0; i < 64; i++) tx_data[64 + i] = tag[i];
+        put32(tx_data + 20, crc32(tx_data + 64, 4032));
+        expect_hdr_crc = crc32(tx_data, UFS_RO_BLOCK);
+        (void)issue_write(b, r, UFS_RO_TAIL_LBA, 1);
+        for (unsigned i = 0; i < 8192; i++) tx_data[i] = data[i];
+    }
 #endif
     uint32_t body_crc=crc32(msg,len);
     put32(tx_data,0x4d31414cu); /* "M1AL" */
