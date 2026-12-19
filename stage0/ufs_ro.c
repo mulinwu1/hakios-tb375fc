@@ -344,6 +344,12 @@ static int m1a_postmortem(uintptr_t b,struct ufs_ro_result *r)
     const volatile uint32_t *h=(const volatile uint32_t *)(uintptr_t)STAGE0_POSTMORTEM_RING;
     const volatile uint8_t *ring=(const volatile uint8_t *)(uintptr_t)(STAGE0_POSTMORTEM_RING+16);
     uint32_t size=h[1],head=h[2];
+    len=put_str(msg,len,"diag: rh3="); len=put_hex(msg,len,h[3]);
+    len=put_str(msg,len," src="); len=put_hex(msg,len,*(volatile uint32_t *)0x1440202cu);
+    len=put_str(msg,len," c1="); len=put_hex(msg,len,*(volatile uint32_t *)0x14402050u);
+    len=put_str(msg,len," a1="); len=put_hex(msg,len,*(volatile uint32_t *)0x14402f60u);
+    len=put_str(msg,len," p1="); len=put_hex(msg,len,*(volatile uint32_t *)0x14402064u);
+    len=put_str(msg,len,"\n");
     if(h[0]==RING_MAGIC && size && size<=0x10000-16) {
         len=put_str(msg,len,"--- console ring (last bytes) ---\n");
         uint32_t n=head<size?head:size;
