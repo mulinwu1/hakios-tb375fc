@@ -313,17 +313,6 @@ static unsigned put_hex(uint8_t *dst,unsigned pos,uint64_t v)
  * mtkloader recovers XNU's log the same way). Write the ring's tail as the log of that request,
  * same M1AL format as a normal return, then mark LBA120 state 4 so it is done once. */
 #define RING_MAGIC 0x54425247u /* "TBRG" */
-#ifdef UFS_M1A
-/* bring-up breadcrumb: {0x54424252 "TBBR", tag, val} written to misc LBA121 (allowed 7-block log area);
- * read from Android: dd if=/dev/block/by-name/misc bs=4096 skip=121 count=1 | od -t x4 -N 16 */
-static void bb(uintptr_t b, uint32_t tag, uint32_t val)
-{
-    struct ufs_ro_result t; zero(&t, sizeof t); t.status = UFS_RO_OK; t.ocs = 0;
-    zero(tx_data, 7 * UFS_RO_BLOCK);
-    put32(tx_data, 0x54424252u); put32(tx_data + 4, tag); put32(tx_data + 8, val);
-    issue_write(b, &t, UFS_RO_TAIL_LBA + 1, 7);
-}
-#endif
 static int m1a_postmortem(uintptr_t b,struct ufs_ro_result *r)
 {
     uint32_t seq=get32(data+12),token=get32(data+16);
@@ -512,9 +501,6 @@ void ufs_ro_probe(uintptr_t b, struct ufs_ro_result *r)
         r->status = UFS_RO_SWITCH;
         if (wait_bits(b, RSR, 1, 1)) {
             r->stage = 1; r->status = issue(b, r, 0, 0);
-            #ifdef UFS_M1A
-                bb(b, 1, (uint32_t)r->status);
-            #endif
 #ifdef UFS_COLD_READ
             /* A fresh reset may report one Unit Attention. Require a clean
              * TUR before reading; a second CHECK CONDITION is an error. */
@@ -524,18 +510,9 @@ void ufs_ro_probe(uintptr_t b, struct ufs_ro_result *r)
             }
 #endif
             if (!r->status) { r->stage = 2; r->status = issue(b, r, UFS_RO_HEAD_LBA, 1); }
-            #ifdef UFS_M1A
-                bb(b, 2, (uint32_t)r->status);
-            #endif
             if (!r->status) { r->stage = 3; r->status = issue(b, r, UFS_RO_TAIL_LBA, UFS_RO_TAIL_BLOCKS); }
-            #ifdef UFS_M1A
-                bb(b, 3, (uint32_t)r->status);
-            #endif
 #ifdef UFS_M1A
             if (!r->status) r->status = m1a_process(b, r);
-            #ifdef UFS_M1A
-                bb(b, 4, (uint32_t)r->status);
-            #endif
 #endif
         }
     }
