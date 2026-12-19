@@ -646,6 +646,15 @@ def main():
             run('check-m4-extra-ram', [*base, '--forward', '--dry-run'], XNU)
             run('patch-m4-extra-ram', [*base, '--forward'], XNU)
     dbg_ckpt = os.environ.get('DBG_CHECKPOINT', '')
+    if dbg_ckpt == '8':
+        sp = XNU / 'osfmk/arm64/start.s'
+        s = sp.read_text()
+        anchor = '\t// Return to arm_init()\n\tret\n'
+        if s.count(anchor) != 1:
+            sys.exit('start.s anchor missing for checkpoint 8 insertion')
+        if 'tb375fc dbg cp8' not in s:
+            s = s.replace(anchor, '\tLOADER_CHECKPOINT 8 /* tb375fc dbg cp8 */\n' + anchor, 1)
+            sp.write_text(s)
     if dbg_ckpt in ('6', '7'):
         ai = XNU / 'osfmk/arm/arm_init.c'
         s = ai.read_text()
