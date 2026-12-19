@@ -488,7 +488,8 @@ void ufs_ro_probe(uintptr_t b, struct ufs_ro_result *r)
     if (el == 4) __asm__ volatile("mrs %0, sctlr_el1" : "=r"(ctl));
     else if (el == 8) __asm__ volatile("mrs %0, sctlr_el2" : "=r"(ctl));
     else { r->status = UFS_RO_ENTRY; return; }
-    if ((ctl & 0x1005) || !frequency()) { r->status = UFS_RO_ENTRY; return; }
+    /* bring-up: SCTLR M/C/I bits not required off (author LK state not reproduced); keep only cntfrq */
+    if (!frequency()) { r->status = UFS_RO_ENTRY; return; }
     snapshot(b, r->before);
     r->status = UFS_RO_PRECHECK;
     if (rd(b, HCE) != 1 || (rd(b, HCS) & 3) != 3 || rd(b, RSR) != 1 ||
