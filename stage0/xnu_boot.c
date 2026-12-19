@@ -278,7 +278,7 @@ static unsigned make_tree(uint64_t pa,uint64_t rd_pa,uint64_t rd_size) {
         /* console ring for stage0's postmortem log after a hang (ufs_ro.c m1a_postmortem) */
         {uint64_t ring[2]={STAGE0_POSTMORTEM_RING,0x10000};prop(&d,"ring",ring,sizeof ring);
          volatile uint32_t *rh=(volatile uint32_t *)(uintptr_t)STAGE0_POSTMORTEM_RING;
-         rh[0]=0x54425247u;rh[1]=0x10000-16;rh[2]=0;rh[3]=0;__asm__ volatile("dsb sy":::"memory");}
+         rh[0]=0x54425247u;rh[1]=0x10000-16;rh[2]=0;__asm__ volatile("dsb sy":::"memory");}
         endnode(&d);
     }
 #endif
@@ -455,6 +455,8 @@ unsigned xnu_boot_run(uint8_t *msg,unsigned cap) {
     slot[1]=(uint64_t)xnu_return_stub;slot[2]=XNU_CHECKPOINT;slot[3]=XNU_SLIDE;
 #ifdef STAGE0_DISPLAY_CONSOLE
     console_fb=display_console_prepare();
+    { volatile uint32_t *rh=(volatile uint32_t *)(uintptr_t)STAGE0_POSTMORTEM_RING;
+      rh[3]=console_fb?0x11111111u:0x22222222u; }
 #endif
 #ifdef STAGE0_TOUCH_NOPOLL
     /* --touch: firmware download before the device tree, so the handoff says whether it worked.
