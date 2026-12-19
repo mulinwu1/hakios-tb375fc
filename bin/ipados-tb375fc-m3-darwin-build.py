@@ -663,10 +663,14 @@ def main():
     run('identity-header', [sys.executable, ROOT / 'bin/tb375fc-identity-header.py', identity,
                             out / 'identity-stage0.h', *(['--profile', profile_path] if profile else [])])
     os.environ['STAGE0_IDENTITY'] = str(out / 'identity-stage0.h')
-    run('offline-stage0', [sys.executable, ROOT / 'bin/ipados-stage0-build.py', '--variant', 'ufs-link-reset-read-m1b',
-                           '--xnu-checkpoint', '0', '--xnu-rtclock', '--xnu-ufs-ro', '--ufs-root-super', out / 'system.apfs',
-                           '--ramdisk1', '--xnu-memory-high', '--wdt', '30', '--smp', str(a.smp), '--display-console',
-                           *(['--touch'] if a.touch else []), '--out', out / 'offline-stage0'])
+    dbg_ckpt = os.environ.get('DBG_CHECKPOINT', '')
+    stage0_args = [sys.executable, ROOT / 'bin/ipados-stage0-build.py', '--variant', 'ufs-link-reset-read-m1b',
+                   '--xnu-checkpoint', dbg_ckpt or '0']
+    if not dbg_ckpt:
+        stage0_args += ['--xnu-rtclock', '--xnu-ufs-ro', '--ufs-root-super', out / 'system.apfs', '--ramdisk1']
+    stage0_args += ['--xnu-memory-high', '--wdt', '30', '--smp', str(a.smp), '--display-console',
+                    *(['--touch'] if a.touch else []), '--out', out / 'offline-stage0']
+    run('offline-stage0', stage0_args)
     r = json.loads((out / 'offline-stage0/result.json').read_text())
     print(json.dumps({'passed': r['passed'], 'candidate': r['boot_candidate'], 'ufs_root': r.get('ufs_root'),
                       'userland_tree': str(userland_tree), 'product': profile.get('product', 'iPhone10,3')}, indent=2))
